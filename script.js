@@ -1,180 +1,130 @@
-    // FoodShare frontend to backend connection
-// Same address as the page when server.js serves it; otherwise (Live Server, file) use port 3000.
-const API_URL = window.location.port === "3000" || !["localhost", "127.0.0.1", ""].includes(window.location.hostname)
-    ? "/api/donations"
-    : "http://localhost:3000/api/donations";
+const listEl = document.getElementById('donations-list') || document.querySelector('[data-donations]');
+const searchEl = document.getElementById('search-input') || document.querySelector('input[type="search"]');
 
-function showDonate() {
-    document.getElementById("donate-form").scrollIntoView({ behavior: "smooth" });
+let donations = [];
+
+function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, ch => ({
+    '&': '&',
+    '<': '<',
+    '>': '>',
+    '"': '"',
+    "'": ''',
+  }[ch]));
 }
 
-function scrollToFood() {
-    document.getElementById("donations").scrollIntoView({ behavior: "smooth" });
+async function claimDonation(food) {
+  const maxPackets = Number(food.quantity || 0);
+  if (food.status !== 'Available' || maxPackets <= 0) return;
+
+  const receiverName = (prompt('Enter your name to claim this food:') || '').trim();
+  if (!receiverName) return;
+
+  const rawPackets = prompt(`How many packets do you want to claim? (1-${maxPackets})`, '1');
+  if (rawPackets === null) return;
+
+  const packets = Number(rawPackets);
+  if (!Number.isInteger(packets) || packets < 1 || packets > maxPackets) {
+    alert(`Please enter a whole number between 1 and ${maxPackets}.`);
+    return;
+  }
+
+  const res = await fetch(`/api/donations/${encodeURIComponent(food.id)}/claim`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ receiverName, packets }),
+  });
+
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    alert(data.error || 'Could not claim this donation.');
+    return;
+  }
+
+  await loadDonations();
 }
 
-function searchFood() {
-    const term = document.getElementById("search").value.trim().toLowerCase();
-    const cards = [...document.querySelectorAll(".food-card")];
-    let shown = 0;
-    cards.forEach(card => {
-        const match = card.textContent.toLowerCase().includes(term);
-        card.style.display = match ? "" : "none";
-        if (match) shown++;
-    });
-    document.getElementById("listMessage").textContent =
-        shown ? "" : cards.length ? "No food matches your search." : "No food listed right now. Be the first to donate.";
+async function removeDonation(food) {
+  const pin = (prompt('Enter the 4-8 digit PIN to remove this listing:') || '').trim();
+  if (!pin) return;
+
+  const res = await fetch(`/api/donations/${encodeURIComponent(food.id)}`, {
+    method: 'DELETE',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ pin }),
+  });
+
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    alert(data.error || 'Could not remove listing.');
+    return;
+  }
+
+  await loadDonations();
 }
 
-const donationForm = document.getElementById("donationForm");
-const foodList = document.getElementById("foodList");
-const loadedDonationIds = new Set();
+function renderDonations() {
+  if (!listEl) return;
+  const q = (searchEl?.value || '').trim().toLowerCase();
+  const filtered = donations.filter(d =>
+    !q || [d.name, d.location, d.donor].some(v => String(v || '').toLowerCase().includes(q))
+  );
 
-function displayDonation(food) {
-    if (food.id && loadedDonationIds.has(food.id)) return;
-    if (food.id) loadedDonationIds.add(food.id);
+  listEl.innerHTML = '';
+  if (!filtered.length) {
+    listEl.innerHTML = '<p>No matching food donations right now.</p>';
+    return;
+  }
 
-    const card = document.createElement("div");
-    card.className = "food-card";
+  for (const food of filtered) {
+    const card = document.createElement('article');
+    card.className = 'donation-card';
 
-    if (food.image) {
-        const image = document.createElement("img");
-        image.src = food.image;
-        image.alt = food.name;
-        image.className = "food-image";
-        card.appendChild(image);
+    const canClaim = food.status === 'Available' && Number(food.quantity || 0) > 0;
+    const claimsText = Array.isArray(food.claims) && food.claims.length
+      ? `<p>Claimed by: ${food.claims.map(c => `${escapeHtml(c.receiverName)} (${c.packets})`).join(', ')}</p>`
+      : '';
+
+    card.innerHTML = `
+      ${food.image ? `<img src="${food.image}" alt="${escapeHtml(food.name)}">` : ''}
+      <h3>🍱 ${escapeHtml(food.name)}</h3>
+      <p>Quantity: ${Number(food.quantity || 0)} packets</p>
+      <p>Location: ${escapeHtml(food.location)}</p>
+      <p>Donor: ${escapeHtml(food.donor)}</p>
+      <p>Expiry: ${escapeHtml(food.expiry)}</p>
+      ${claimsText}
+      <span class="status">${escapeHtml(food.status || 'Available')}</span>
+    `;
+
+    const actions = document.createElement('div');
+    actions.className = 'card-actions';
+
+    const claimBtn = document.createElement('button');
+    claimBtn.type = 'button';
+    claimBtn.textContent = canClaim ? 'Claim food' : 'Claimed';
+    claimBtn.disabled = !canClaim;
+    claimBtn.addEventListener('click', () => claimDonation(food));
+    actions.appendChild(claimBtn);
+
+    if (food.removable) {
+      const removeBtn = document.createElement('button');
+      removeBtn.type = 'button';
+      removeBtn.textContent = 'Remove listing';
+      removeBtn.addEventListener('click', () => removeDonation(food));
+      actions.appendChild(removeBtn);
     }
 
-    const title = document.createElement("h3");
-    title.textContent = "🍱 " + food.name;
-
-    const quantity = document.createElement("p");
-    quantity.textContent = "Quantity: " + food.quantity + " packets";
-
-    const location = document.createElement("p");
-    location.textContent = "Location: " + food.location;
-
-    const donor = document.createElement("p");
-    donor.textContent = "Donor: " + food.donor;
-
-    const expiry = document.createElement("p");
-    expiry.textContent = "Expiry: " + food.expiry;
-
-    const status = document.createElement("p");
-    status.textContent = food.status || "Available";
-    status.style.color = "green";
-
-    card.append(title, quantity, location, donor, expiry, status);
-    if (food.phone) {
-        const call = document.createElement("a");
-        call.href = "tel:+91" + food.phone;
-        call.textContent = "Call " + food.phone + " to collect";
-        card.appendChild(call);
-    }
-    foodList.prepend(card);
+    card.appendChild(actions);
+    listEl.appendChild(card);
+  }
 }
 
 async function loadDonations() {
-    try {
-        const response = await fetch(API_URL);
-        if (!response.ok) {
-            throw new Error("The server returned " + response.status);
-        }
-
-        const donations = await response.json();
-        donations.forEach(displayDonation);
-        searchFood();
-    } catch (error) {
-        console.error("Could not load donations:", error);
-        document.getElementById("listMessage").textContent =
-            "Donations could not be loaded. Please refresh in a moment.";
-    }
+  const res = await fetch('/api/donations');
+  if (!res.ok) return;
+  donations = await res.json();
+  renderDonations();
 }
 
+searchEl?.addEventListener('input', renderDonations);
 loadDonations();
-
-donationForm.addEventListener("submit", async function (event) {
-    event.preventDefault();
-
-    const imageFile = document.getElementById("foodImage").files[0];
-
-    if (imageFile && !imageFile.type.startsWith("image/")) {
-        alert("Please select an image file.");
-        return;
-    }
-
-    if (imageFile && imageFile.size > 2 * 1024 * 1024) {
-        alert("Please choose an image smaller than 2 MB.");
-        return;
-    }
-
-    const expiryDate = document.getElementById("expiry").value;
-    const now = new Date();
-
-    const today =
-        now.getFullYear() +
-        "-" +
-        String(now.getMonth() + 1).padStart(2, "0") +
-        "-" +
-        String(now.getDate()).padStart(2, "0");
-
-    if (!expiryDate || expiryDate <= today) {
-        alert("Please select an expiry date after today.");
-        return;
-    }
-
-    const button = donationForm.querySelector("button");
-    const done = () => { button.disabled = false; button.textContent = "Submit Donation"; };
-    button.disabled = true;          // stops double submissions
-    button.textContent = "Submitting…";
-
-    const saveDonation = async (image = "") => {
-        const donation = {
-            name: document.getElementById("foodName").value.trim(),
-            quantity: Number(document.getElementById("quantity").value),
-            location: document.getElementById("location").value.trim(),
-            donor: document.getElementById("donor").value.trim(),
-            phone: document.getElementById("phone").value.trim(),
-            expiry: expiryDate,
-            image
-        };
-
-        try {
-            const response = await fetch(API_URL, {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify(donation)
-            });
-
-            const result = await response.json();
-
-            if (!response.ok) {
-                throw new Error(result.error || "Could not save donation.");
-            }
-
-            displayDonation(result);
-            document.getElementById("search").value = "";
-            searchFood();
-            donationForm.reset();
-            alert("Food donated successfully! ❤️");
-        } catch (error) {
-            console.error("Could not save donation:", error);
-            alert(
-                "Could not save the donation. " + error.message
-            );
-        } finally {
-            done();
-        }
-    };
-
-    if (imageFile) {
-        const reader = new FileReader();
-
-        reader.onload = () => saveDonation(reader.result);
-        reader.onerror = () => { done(); alert("Unable to read the image."); };
-        reader.readAsDataURL(imageFile);
-    } else {
-        await saveDonation();
-    }
-});
