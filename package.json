@@ -1,0 +1,11 @@
+{
+  "name": "foodshare-backend",
+  "version": "1.0.0",
+  "main": "server.js",
+  "private": true,
+  "description": "Small persistent API for FoodShare",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": { "node": ">=18" }
+}

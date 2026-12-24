@@ -1,0 +1,346 @@
+
+/* RESET */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+html {
+    scroll-behavior: smooth;
+}
+
+body {
+    font-family: 'Segoe UI', Arial, sans-serif;
+    background: #f7faf7;
+    color: #263b2e;
+    line-height: 1.6;
+}
+
+/* NAVIGATION */
+nav {
+    background: white;
+    padding: 18px 7%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 15px;
+    box-shadow: 0 3px 15px rgba(0,0,0,0.07);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+}
+
+nav h2 {
+    color: #16834b;
+    font-size: 27px;
+}
+
+nav a {
+    text-decoration: none;
+    color: #34483b;
+    font-weight: 600;
+    margin: 0 12px;
+    transition: 0.3s;
+}
+
+nav a:hover {
+    color: #16834b;
+}
+
+/* BUTTONS */
+button {
+    background: #16834b;
+    color: white;
+    border: none;
+    padding: 12px 23px;
+    border-radius: 7px;
+    cursor: pointer;
+    font-size: 15px;
+    font-weight: 600;
+    transition: 0.3s;
+    margin: 5px;
+}
+
+button:hover {
+    background: #105b34;
+    transform: translateY(-2px);
+}
+
+/* ABOUT SECTION */
+.about {
+    text-align: center;
+    padding: 70px 20px;
+    background: white;
+}
+
+.about h2 {
+    color: #16834b;
+    font-size: 32px;
+    margin-bottom: 15px;
+}
+
+.about p {
+    max-width: 650px;
+    margin: auto;
+    color: #66756b;
+    font-size: 17px;
+}
+
+/* DONATIONS SECTION */
+.donations {
+    padding: 70px 8%;
+    text-align: center;
+}
+
+.donations h2 {
+    font-size: 32px;
+    color: #126b3c;
+    margin-bottom: 25px;
+}
+
+/* SEARCH */
+#search {
+    width: 100%;
+    max-width: 450px;
+    padding: 15px;
+    border: 1px solid #d5e3d8;
+    border-radius: 8px;
+    font-size: 15px;
+    margin-bottom: 35px;
+    outline: none;
+}
+
+#search:focus {
+    border-color: #16834b;
+    box-shadow: 0 0 5px #16834b40;
+}
+
+/* FOOD CARDS */
+.food-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 25px;
+}
+
+.food-card {
+    background: white;
+    padding: 30px 22px;
+    border-radius: 14px;
+    box-shadow: 0 5px 20px rgba(0,0,0,0.06);
+    border: 1px solid #edf2ed;
+    transition: 0.3s;
+    text-align: left;
+}
+
+.food-card:hover {
+    transform: translateY(-7px);
+    box-shadow: 0 10px 25px rgba(0,0,0,0.12);
+}
+
+.food-card h3 {
+    color: #16834b;
+    font-size: 22px;
+    margin-bottom: 15px;
+}
+
+.food-card p {
+    color: #66756b;
+    margin: 10px 0;
+}
+
+.food-card span {
+    display: inline-block;
+    background: #e1f6e8;
+    color: #16834b;
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: bold;
+    margin-top: 15px;
+}
+
+/* FOOTER */
+footer {
+    background: #105b34;
+    color: white;
+    text-align: center;
+    padding: 25px;
+    margin-top: 30px;
+}
+
+/* MOBILE RESPONSIVE */
+@media (max-width: 650px) {
+
+    nav {
+        flex-direction: column;
+        text-align: center;
+    }
+
+    nav a {
+        margin: 5px;
+        font-size: 14px;
+    }
+
+    .hero {
+        padding: 80px 15px;
+    }
+
+    .hero h1 {
+        font-size: 30px;
+    }
+
+    .hero p {
+        font-size: 16px;
+    }
+
+    .donations {
+        padding: 45px 5%;
+    }
+
+    .food-list {
+        grid-template-columns: 1fr;
+    }
+}
+/* DONATION FORM */
+
+.donate-form {
+    padding: 60px 20px;
+    text-align: center;
+    background: #eaf7ee;
+}
+
+.donate-form h2 {
+    color: #16834b;
+    font-size: 30px;
+    margin-bottom: 10px;
+}
+
+.donate-form p {
+    margin-bottom: 25px;
+    color: #607568;
+}
+
+.donate-form form {
+    max-width: 450px;
+    margin: auto;
+    padding: 30px;
+    background: white;
+    border-radius: 15px;
+    box-shadow: 0 5px 20px #00000012;
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+.donate-form input {
+    width: 100%;
+    padding: 13px;
+    border: 1px solid #d5e2d8;
+    border-radius: 7px;
+}
+
+.donate-form button {
+    background: #16834b;
+    color: white;
+    padding: 14px;
+    border: none;
+    border-radius: 7px;
+    cursor: pointer;
+}
+/* FOOD IMAGES */
+
+.food-image {
+    width: 100%;
+    height: 180px;
+    object-fit: cover;
+    border-radius: 10px;
+    margin-bottom: 15px;
+}
+
+.food-card {
+    overflow: hidden;
+}
+
+#foodImage {
+    background: #f4faf5;
+    padding: 12px;
+}
+/* FOODSHARE HERO DESIGN */
+
+.hero {
+    min-height: 480px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 80px 20px;
+
+    background:
+    linear-gradient(
+        rgba(15, 55, 35, 0.72),
+        rgba(15, 55, 35, 0.72)
+    ),
+    url("https://images.unsplash.com/photo-1547592180-85f173990554");
+
+    background-size: cover;
+    background-position: center;
+
+    color: white;
+}
+
+.hero-content {
+    max-width: 750px;
+    margin: auto;
+}
+
+.hero-tag {
+    display: inline-block;
+    padding: 10px 20px;
+    background: rgba(255,255,255,0.18);
+    border-radius: 30px;
+    margin-bottom: 20px;
+}
+
+.hero h1 {
+    color: white;
+    font-size: 48px;
+    line-height: 1.2;
+    margin-bottom: 20px;
+}
+
+.hero h1 span {
+    color: #a8e6b0;
+}
+
+.hero p {
+    color: #f1f7f2;
+    font-size: 18px;
+    line-height: 1.8;
+}
+
+.hero-buttons {
+    margin-top: 25px;
+}
+
+.hero-buttons button {
+    padding: 14px 25px;
+    background: #48a66b;
+}
+
+.hero-buttons button:hover {
+    background: #287c49;
+}
+
+.hero-note {
+    margin-top: 25px;
+    font-style: italic;
+}
+/* ADDED */
+.donate-form, .donations, .about { scroll-margin-top: 90px; }
+.food-card a { display: inline-block; margin-top: 10px; color: #16834b; font-weight: 700; }
+#listMessage { margin-bottom: 20px; color: #52645a; }
+button:disabled { opacity: .6; cursor: wait; }
+a:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid #e8a317; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; } }
