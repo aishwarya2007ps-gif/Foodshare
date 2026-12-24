@@ -11,8 +11,9 @@ const PAGES = {
   '/': ['index.html', 'text/html'],
   '/index.html': ['index.html', 'text/html'],
   '/style.css': ['style.css', 'text/css'],
-  '/script.js': ['script.js', 'text/javascript']
+  '/script.js': ['script.js', 'text/javascript'],
 };
+
 const failures = new Map(); // wrong PIN attempts per donation
 
 function readDonations() {
@@ -40,7 +41,11 @@ function isValidFutureDate(value) {
 }
 
 const hashPin = (pin, salt) => crypto.scryptSync(pin, salt, 32).toString('hex');
-const publicView = ({ pinHash, pinSalt, ...item }) => ({ ...item, removable: Boolean(pinHash) });
+const publicView = ({ pinHash, pinSalt, ...item }) => ({
+  ...item,
+  claims: Array.isArray(item.claims) ? item.claims : [],
+  removable: Boolean(pinHash),
+});
 const fail = (status, message) => Object.assign(new Error(message), { status });
 
 function send(res, status, payload) {
@@ -58,8 +63,11 @@ function readBody(req) {
     });
     req.on('end', () => {
       if (size > MAX_BODY) return reject(fail(413, 'The photo is too large.'));
-      try { resolve(JSON.parse(Buffer.concat(chunks).toString() || '{}') || {}); }
-      catch { reject(fail(400, 'Request body must be valid JSON.')); }
+      try {
+        resolve(JSON.parse(Buffer.concat(chunks).toString() || '{}') || {});
+      } catch {
+        reject(fail(400, 'Request body must be valid JSON.'));
+      }
     });
     req.on('error', reject);
   });
@@ -70,7 +78,10 @@ async function handle(req, res) {
 
   if (req.method === 'GET' && Object.hasOwn(PAGES, pathname)) {
     const [file, type] = PAGES[pathname];
-    const content = fs.readFileSync(path.join(__dirname, 'public', file));
+    const staticDir = fs.existsSync(path.join(__dirname, 'public', file))
+      ? path.join(__dirname, 'public', file)
+      : path.join(__dirname, file);
+    const content = fs.readFileSync(staticDir);
     res.writeHead(200, { 'Content-Type': type + '; charset=utf-8' });
     return res.end(content);
   }
@@ -95,12 +106,60 @@ async function handle(req, res) {
     }
     const pinSalt = crypto.randomBytes(16).toString('hex');
     const donation = {
-      id: crypto.randomUUID(), name, quantity, location, donor, expiry, image,
-      status: 'Available', createdAt: new Date().toISOString(),
-      pinSalt, pinHash: hashPin(pin, pinSalt)
+      id: crypto.randomUUID(),
+      name,
+      quantity,
+      location,
+      donor,
+      expiry,
+      image,
+      status: 'Available',
+      claims: [],
+      createdAt: new Date().toISOString(),
+      pinSalt,
+      pinHash: hashPin(pin, pinSalt),
     };
     writeDonations([...readDonations(), donation]);
     return send(res, 201, publicView(donation));
+  }
+
+  const claimMatch = pathname.match(/^\/api\/donations\/([\w-]+)\/claim$/);
+  if (req.method === 'POST' && claimMatch) {
+    const input = await readBody(req);
+    const receiverName = String(input.receiverName || '').trim();
+    const packets = Number(input.packets ?? 1);
+    if (!receiverName) throw fail(400, 'Please enter your name to claim food.');
+    if (!Number.isInteger(packets) || packets < 1) {
+      throw fail(400, 'Packets must be a whole number of at least 1.');
+    }
+
+    const donations = readDonations();
+    const index = donations.findIndex(d => d.id === claimMatch[1]);
+    if (index === -1) throw fail(404, 'This listing was not found.');
+
+    const item = donations[index];
+    const currentQty = Number(item.quantity || 0);
+    if (item.status !== 'Available' || currentQty <= 0) {
+      throw fail(409, 'This donation is no longer available.');
+    }
+    if (packets > currentQty) {
+      throw fail(400, `Only ${currentQty} packet(s) available.`);
+    }
+
+    const nextQty = currentQty - packets;
+    const updated = {
+      ...item,
+      quantity: nextQty,
+      status: nextQty === 0 ? 'Claimed' : 'Available',
+      claims: [
+        ...(Array.isArray(item.claims) ? item.claims : []),
+        { receiverName, packets, claimedAt: new Date().toISOString() },
+      ],
+    };
+
+    donations[index] = updated;
+    writeDonations(donations);
+    return send(res, 200, publicView(updated));
   }
 
   const match = pathname.match(/^\/api\/donations\/([\w-]+)$/);
